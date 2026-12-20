@@ -194,6 +194,9 @@ def extract_distributions(
             stream_true += (s == True).sum() + (s == "True").sum()  # noqa: E712
             stream_total += len(s)
 
+    if not concurrencies and not request_sizes and stream_total == 0:
+        raise ValueError(f"No usable observations in run_metrics.csv under {log_dir}")
+
     concurrencies = np.array(concurrencies) if concurrencies else np.array(
         [5.0])
     request_sizes = np.array(request_sizes) if request_sizes else np.array(
@@ -365,8 +368,11 @@ def main():
                         help="Dataset name for output file naming")
     args = parser.parse_args()
 
-    concurrencies, request_sizes, streaming_ratio = extract_distributions(
-        args.log_dir)
+    try:
+        concurrencies, request_sizes, streaming_ratio = extract_distributions(
+            args.log_dir)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     results = run_benchmarks(request_sizes, streaming_ratio)
 
